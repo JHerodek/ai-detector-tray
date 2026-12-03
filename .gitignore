@@ -1,0 +1,39 @@
+# Claude Code (local)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Rust / Tauri
+target/
+apps/desktop/src-tauri/gen/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Terraform/IaC state
+*.tfstate
+*.tfstate.*
+.terraform/
+cdk.out/
+
+# Model weights
+models/
+
+# OS
+Thumbs.db
+.DS_Store
