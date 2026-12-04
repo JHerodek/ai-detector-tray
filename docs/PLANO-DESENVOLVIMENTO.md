@@ -110,7 +110,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: identificador do app no formato de domínio invertido (ex.: `com.exemplo.aidetectortray`). **Pergunte o valor na Etapa 0**; não invente um domínio. Scripts npm: `lint`, `format`, `test` (vitest com cobertura).
   - Aceite: em `apps/desktop`: `npm ci && npm run lint && npm test && cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings` passa.
 
-- [ ] **F0-T03** · CI no GitHub Actions · P0 · 0,5 d · deps: F0-T01, F0-T02
+- [x] **F0-T03** · CI no GitHub Actions · P0 · 0,5 d · deps: F0-T01, F0-T02
   - Arquivos: `.github/workflows/ci.yml`.
   - Fazer: em `pull_request` e push na `main`: job `backend` (ubuntu-latest; uv; lint + testes com cobertura), job `desktop` (windows-latest; Node 22 LTS; Rust stable; `npm ci`, lint, Vitest, `cargo fmt --check`, clippy, `cargo test`). `permissions: contents: read`.
   - Aceite: os dois jobs verdes no PR desta tarefa (`gh pr checks` ou `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`).
