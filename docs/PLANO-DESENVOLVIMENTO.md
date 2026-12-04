@@ -28,6 +28,7 @@
 - **Licenças:** uso pessoal permite licenças não comerciais (NC). Mesmo assim, toda licença é conferida e registrada em `backend/app/detectors/MODELS.md`. Pesos **sem licença declarada** não entram.
 - **Limitação técnica:** detectores de IA erram bastante, sobretudo com geradores novos, imagens recomprimidas, texto curto ou traduzido; o produto comunica estimativas. No Windows 11, entradas clássicas de menu de contexto aparecem em "Mostrar mais opções".
 - **Rede:** a única saída de rede do app é o download dos modelos na primeira execução, de URLs fixas e com hash verificado.
+- **APIs externas só na avaliação:** o harness de avaliação (ferramenta de desenvolvimento, `python -m app.eval`) pode consultar APIs gratuitas de detecção como linha de base, usando apenas amostras de `eval-data/*/shareable/`. O serviço que roda no app nunca chama essas APIs.
 
 ## 3. Arquitetura e decisões técnicas
 
@@ -220,6 +221,11 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: detecção de idioma local; tradutor local pt→en de licença verificada (candidatos a conferir: Argos Translate, modelos OPUS-MT). Medir os candidatos de texto em três conjuntos montados pelo dono: inglês, português original e português traduzido para o inglês. Em `docs/benchmarks/texto.md`, relatar a taxa de falso positivo em textos **humanos** em português traduzidos, comparada à de textos humanos em inglês, além de AUROC e latência.
   - Aceite: relatório com números reais e uma recomendação para D-08 (aprovar ou não a tradução) com base no limite da seção 3.
 
+- [ ] **F3-T10** · Linha de base externa via APIs gratuitas (só avaliação) · P2 · 1,5 d · deps: F3-T03
+  - Arquivos: `backend/app/eval/external/` (um adaptador por provedor), `backend/app/eval/external/PROVIDERS.md`, `backend/tests/test_eval_external.py`, `eval-data/README.md`.
+  - Fazer: para cada provedor proposto pelo dono na Etapa 0 (candidatos a conferir: Hive, Sightengine, GPTZero ou outros), registrar em `PROVIDERS.md`, com links: se há plano gratuito e seus limites, se os termos permitem uso para avaliação e se o serviço retém o que recebe. Provedor que proíbe avaliação ou retém conteúdo sem opção de desligar fica de fora. Chave só por variável de ambiente (`AIDT_EVAL_<PROVEDOR>_KEY`), nunca em arquivo. O harness ganha `--detector external:<provedor>` e só lê de `eval-data/<mídia>/shareable/{human,ai}/`; respeita o limite do plano gratuito (contador local e pausa entre chamadas). Os relatórios de F3-T05 e F3-T06 incluem a linha externa quando estiver disponível.
+  - Aceite: testes com servidor falso (`respx` ou `httpx.MockTransport`): mapeamento da resposta para `DetectionResult`, respeito ao limite e recusa de ler fora de `shareable/`; um teste garante que nada em `backend/app/` fora de `eval/` importa `app.eval.external`. Sem provedor aprovado pelo dono, pare e avise.
+
 - [ ] **F3-T07** · Adaptador de imagem escolhido · P0 · 1,5 d · deps: F3-T05 · BLOQUEADA: decisão D-02
   - Arquivos: `backend/app/detectors/image_<modelo>.py`, `backend/tests/test_image_detector.py`.
   - Fazer: seguir a skill `/add-detector image <modelo>`; carrega pelo gerenciador de modelos; PyTorch CPU ou ONNX Runtime, o que o benchmark indicou.
@@ -273,6 +279,7 @@ Meta de cobertura: **≥ 80% de linhas** em Rust, TS e Python, imposta no CI (`.
 | Modelos lentos ou pesados demais em CPU | Alto | Média | Latência medida no benchmark; preferir ViT pequenos e ONNX; menos quadros por vídeo |
 | Executável PyInstaller grande ou bloqueado por antivírus | Médio | Média | PyTorch CPU-only ou ONNX; modo pasta; documentar exceção no antivírus |
 | Licenças de pesos ausentes ou não comerciais | Médio | Média | Registrar em `MODELS.md`; sem licença não entra; NC só enquanto for pessoal |
+| APIs externas de avaliação mudam plano gratuito, termos ou retêm amostras | Baixo | Média | Só amostras `shareable/`; termos conferidos e registrados em `PROVIDERS.md`; a linha externa é opcional no relatório |
 | Menu de contexto escondido no Windows 11 | Baixo | Alta | Documentar; atalho, colar e arrastar como alternativas |
 | Simular Ctrl+C falha em alguns apps | Médio | Média | Mensagem "Nada selecionado"; colar na janela como alternativa |
 
@@ -311,6 +318,7 @@ Assume dedicação integral (não confirmada; ver seção 2).
 
 Ideias que não entram no backlog sem aprovação:
 - Usar GPU quando disponível.
+- Usar uma API externa como "segunda opinião" opcional no próprio app (exigiria mandar conteúdo para fora do PC, contra a regra atual).
 - Atualização automática do app.
 - Histórico local das últimas análises.
 - Fine-tune de um detector de texto em português com dados próprios.

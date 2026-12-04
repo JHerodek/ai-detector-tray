@@ -44,7 +44,7 @@ Desktop (`cd apps/desktop`):
 
 - **A porcentagem nunca aparece sozinha.** Toda tela, tooltip ou notificação mostra a faixa de incerteza e a palavra "estimativa". Um score sem faixa é bug.
 - Segredos (tokens, chaves AWS, certificado de assinatura) só em variáveis de ambiente ou no cofre do sistema. Nunca em arquivo versionado.
-- Nada de conteúdo do usuário sai do PC, é gravado em disco ou aparece em log. A única saída de rede é o download de modelos do catálogo, com hash.
+- Nada de conteúdo do usuário sai do PC, é gravado em disco ou aparece em log. A única saída de rede é o download de modelos do catálogo, com hash. Exceção só de desenvolvimento: o harness `app.eval` pode chamar APIs externas de detecção com amostras de `eval-data/*/shareable/`; o serviço do app nunca importa `app.eval.external`.
 - O Claude nunca faz merge de PR, force push nem push na `main`.
 - A API segue `rules/api-conventions.md`; mudança de contrato atualiza juntos o backend e os tipos do desktop no mesmo PR.
 - Licença de todo modelo é conferida na página oficial e registrada em `backend/app/detectors/MODELS.md` antes de entrar no código. Uso é pessoal: licenças não comerciais são aceitas; pesos sem licença, não.
