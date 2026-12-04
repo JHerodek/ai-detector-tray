@@ -6,9 +6,9 @@ argument-hint: "<media-type> <model-id>"
 
 Entrada: `$ARGUMENTS` = tipo de mídia (`text`, `image` ou `video`) e o identificador do modelo.
 
-1. **Licença primeiro.** Encontre a licença do modelo na página oficial dele. Se não estiver claro que ela permite uso comercial, pare e pergunte ao usuário. Não invente a licença.
-2. Registre o modelo em `backend/app/detectors/MODELS.md`: id, mídia, licença com link, tamanho, se precisa de GPU, data da verificação.
-3. Crie `backend/app/detectors/<media>_<nome>.py` implementando o `Detector` `Protocol`. Carregue o modelo de forma lazy; o caminho ou id vem de configuração, nunca fixo no código.
+1. **Licença primeiro.** Encontre a licença do modelo na página oficial dele. O uso é pessoal: licenças não comerciais são aceitas, mas pesos sem licença declarada, não. Se não achar a licença, pare e pergunte ao usuário. Não invente a licença.
+2. Registre o modelo em `backend/app/detectors/MODELS.md`: id, mídia, licença com link (marque NC se não comercial), URL e SHA-256 dos pesos, tamanho, latência em CPU, data da verificação.
+3. Crie `backend/app/detectors/<media>_<nome>.py` implementando o `Detector` `Protocol`. Carregue o modelo de forma lazy pelo gerenciador de modelos (`backend/app/models_store.py`), em CPU; nada de `trust_remote_code` sem revisão.
 4. Converta a saída do modelo em `DetectionResult` usando o módulo de calibração, que produz score e intervalo (`backend/app/calibration.py`). Nunca devolva score sem intervalo.
 5. Testes:
    - unitário com o modelo substituído por um fake (forma da saída, limites `[0,1]`, `low <= score <= high`);

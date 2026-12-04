@@ -1,23 +1,23 @@
 # ai-detector-tray
 
-App para Windows 10/11 que inicia junto com o sistema, fica na bandeja e mostra a porcentagem **estimada** de um texto, imagem ou vídeo ter sido gerado por IA. O conteúdo chega por menu de contexto do Explorer, por arrastar arquivo ou por atalho global (copia a seleção atual). A detecção é híbrida: primeiro checa metadados de procedência C2PA no próprio app; sem procedência, consulta o backend próprio, que roda modelos open-weights na AWS. App público e distribuído; sem cobrança no MVP.
+Ferramenta **pessoal**, 100% **local**, para Windows 10/11: inicia com o sistema, fica na bandeja e mostra a porcentagem **estimada** de um texto, imagem ou vídeo ter sido gerado por IA. Entradas: colar ou arrastar na janela, atalho global (copia a seleção atual) e menu de contexto do Explorer. Detecção híbrida: procedência C2PA no app (Rust); sem C2PA, um serviço Python local (sidecar) roda modelos open-weights em **CPU**. Nada de conteúdo sai do PC.
 
 ## Stack
 
 - **Desktop:** Tauri 2. Núcleo em Rust (`apps/desktop/src-tauri/`), UI em TypeScript + React + Vite (`apps/desktop/src/`).
-- **Backend:** Python + FastAPI, gerenciado com `uv` (`backend/`). Imagem Docker.
-- **Infra:** AWS. Ferramenta de IaC e alvo de hospedagem são decisões em aberto (D-01, D-03 no plano).
-- **CI:** GitHub Actions. Lint e testes em todo PR; build Windows em `windows-latest`; deploy só pelo CI após merge.
+- **Serviço local:** Python + FastAPI, gerenciado com `uv` (`backend/`); em produção, empacotado com PyInstaller como sidecar do Tauri. Escuta só em `127.0.0.1` com token por sessão.
+- **Modelos:** baixados na primeira execução para `%LOCALAPPDATA%\ai-detector-tray\models`, com SHA-256 conferido; nunca no git nem no instalador.
+- **CI:** GitHub Actions. Lint e testes em todo PR; build Windows em `windows-latest`. Sem deploy: o app só roda no PC do dono.
 
 ## Mapa da arquitetura
 
 ```
-apps/desktop/src-tauri/   Rust: bandeja, autostart, atalho global, menu de contexto, C2PA, cliente HTTP
+apps/desktop/src-tauri/   Rust: bandeja, autostart, atalho, menu de contexto, C2PA, ciclo de vida do sidecar, cliente HTTP
 apps/desktop/src/         TS/React: janela de resultado e de arrastar arquivo
-backend/app/              FastAPI: /v1/detect/{text,image,video}, interface Detector, adaptadores de modelo
+backend/app/              FastAPI local: /v1/detect/{text,image,video}, Detector, tradução, quadros (PyAV), modelos
 backend/tests/            pytest
-infra/                    IaC (ainda não existe; depende de D-01)
-docs/                     Plano de desenvolvimento
+docs/                     Plano e relatórios de benchmark
+eval-data/                Amostras de avaliação do dono (fora do git)
 ```
 
 ## Comandos
@@ -26,7 +26,7 @@ Todos **não verificados**: o projeto ainda não tem código. Passam a valer qua
 
 Backend (`cd backend`):
 - Instalar: `uv sync`
-- Rodar: `uv run uvicorn app.main:app --reload`
+- Rodar (dev, sem o app): `AIDT_PORT=8765 AIDT_TOKEN=dev uv run python -m app`
 - Testar: `uv run pytest --cov=app --cov-fail-under=80`
 - Lint: `uv run ruff check . && uv run ruff format --check . && uv run mypy app`
 
@@ -44,9 +44,10 @@ Desktop (`cd apps/desktop`):
 
 - **A porcentagem nunca aparece sozinha.** Toda tela, tooltip ou notificação mostra a faixa de incerteza e a palavra "estimativa". Um score sem faixa é bug.
 - Segredos (tokens, chaves AWS, certificado de assinatura) só em variáveis de ambiente ou no cofre do sistema. Nunca em arquivo versionado.
-- O Claude nunca faz deploy, merge de PR, force push nem push na `main`. Deploy é só pelo CI após merge.
+- Nada de conteúdo do usuário sai do PC, é gravado em disco ou aparece em log. A única saída de rede é o download de modelos do catálogo, com hash. Exceção só de desenvolvimento: o harness `app.eval` pode chamar APIs externas de detecção com amostras de `eval-data/*/shareable/`; o serviço do app nunca importa `app.eval.external`.
+- O Claude nunca faz merge de PR, force push nem push na `main`.
 - A API segue `rules/api-conventions.md`; mudança de contrato atualiza juntos o backend e os tipos do desktop no mesmo PR.
-- Licença de todo modelo open-weights é conferida e registrada antes de entrar no código (risco: uso comercial proibido).
+- Licença de todo modelo é conferida na página oficial e registrada em `backend/app/detectors/MODELS.md` antes de entrar no código. Uso é pessoal: licenças não comerciais são aceitas; pesos sem licença, não.
 - Commits em Conventional Commits; branches `feat/<ID>-<descricao>`, `fix/<ID>-<descricao>` ou `chore/<ID>-<descricao>`.
 
 ## Ambiente
