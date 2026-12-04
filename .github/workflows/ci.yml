@@ -51,7 +51,7 @@ jobs:
       - name: Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          components: rustfmt, clippy, llvm-tools-preview
       - name: Instalar dependências npm
         run: npm ci
       - name: Lint TS
@@ -64,3 +64,7 @@ jobs:
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Testes Rust
         run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Instalar cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Cobertura Rust (mínimo 80% de linhas; glue do Tauri fora da medição)
+        run: cargo llvm-cov --manifest-path src-tauri/Cargo.toml --ignore-filename-regex "(^|[\\/])(main|app)\.rs$" --fail-under-lines 80
