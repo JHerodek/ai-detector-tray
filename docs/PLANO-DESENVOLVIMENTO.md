@@ -115,7 +115,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: em `pull_request` e push na `main`: job `backend` (ubuntu-latest; uv; lint + testes com cobertura), job `desktop` (windows-latest; Node 22 LTS; Rust stable; `npm ci`, lint, Vitest, `cargo fmt --check`, clippy, `cargo test`). `permissions: contents: read`.
   - Aceite: os dois jobs verdes no PR desta tarefa (`gh pr checks` ou `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`).
 
-- [ ] **F0-T04** · Cobertura Rust no CI · P1 · 0,5 d · deps: F0-T03
+- [x] **F0-T04** · Cobertura Rust no CI · P1 · 0,5 d · deps: F0-T03
   - Arquivos: `.github/workflows/ci.yml`.
   - Fazer: instalar `cargo-llvm-cov` no job `desktop` e rodar `cargo llvm-cov --manifest-path apps/desktop/src-tauri/Cargo.toml --fail-under-lines 80`.
   - Aceite: job verde no PR; o log mostra a porcentagem de cobertura.
