@@ -100,7 +100,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
 
 ### F0: Fundação
 
-- [ ] **F0-T01** · Scaffold do serviço Python (FastAPI + uv) · P0 · 0,5 d · deps: nenhuma
+- [x] **F0-T01** · Scaffold do serviço Python (FastAPI + uv) · P0 · 0,5 d · deps: nenhuma
   - Arquivos: `backend/pyproject.toml`, `backend/app/__init__.py`, `backend/app/main.py`, `backend/tests/test_health.py`, `backend/README.md`.
   - Fazer: projeto uv com `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`; dev: `pytest`, `pytest-cov`, `httpx`, `ruff`, `mypy`. `GET /v1/health` retorna `{"status": "ok"}`. Configurar ruff, mypy strict e `--cov-fail-under=80` no `pyproject.toml`.
   - Aceite: `cd backend && uv run pytest --cov=app --cov-fail-under=80 && uv run ruff check . && uv run ruff format --check . && uv run mypy app` passa.
