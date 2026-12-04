@@ -137,7 +137,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: bandeja (feature `tray-icon` do Tauri 2) com menu "Abrir", "Sair"; tooltip inicial "Nenhuma análise ainda". Janela principal oculta ao iniciar e fechar só a esconde. `result_format.rs`: função pura `format_tooltip(&DetectionResult) -> String`, que produz `"IA: 62% (45–78%) · estimativa"`.
   - Aceite: `cargo test` com testes de `format_tooltip` (sempre contém faixa e "estimativa"; arredondamento); clippy limpo. Teste manual no Windows descrito no PR.
 
-- [ ] **F1-T04** · Cliente HTTP Rust para o serviço local · P0 · 1 d · deps: F1-T02, F0-T02
+- [x] **F1-T04** · Cliente HTTP Rust para o serviço local · P0 · 1 d · deps: F1-T02, F0-T02
   - Arquivos: `apps/desktop/src-tauri/src/api/mod.rs`, `apps/desktop/src-tauri/src/api/types.rs`, `apps/desktop/src-tauri/tests/api_client.rs`.
   - Fazer: `reqwest` apontando para `http://127.0.0.1:<porta>` com o token da sessão; tipos espelhando `backend/app/schemas.py`; erros mapeados para um enum (`thiserror`).
   - Aceite: testes com `wiremock` cobrem 200, 401, 413, timeout e problem+json; `cargo test` e clippy passam.
