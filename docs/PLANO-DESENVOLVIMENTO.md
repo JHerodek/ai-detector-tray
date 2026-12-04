@@ -122,7 +122,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
 
 ### F1: Ponta a ponta com texto
 
-- [ ] **F1-T01** · Contrato `DetectionResult` e `POST /v1/detect/text` com detector stub · P0 · 1 d · deps: F0-T01
+- [x] **F1-T01** · Contrato `DetectionResult` e `POST /v1/detect/text` com detector stub · P0 · 1 d · deps: F0-T01
   - Arquivos: `backend/app/schemas.py`, `backend/app/detectors/base.py` (`Detector` Protocol), `backend/app/detectors/stub.py`, `backend/app/routes/detect.py`, `backend/app/errors.py`, `backend/tests/test_detect_text.py`.
   - Fazer: schema conforme `.claude/rules/api-conventions.md`. Stub determinístico (score derivado do hash do texto) com `method: "stub"`, intervalo ±0,15 limitado a [0,1] e `disclaimer` preenchido. Erros em problem+json. Limite de texto: 50.000 caracteres (413 acima disso).
   - Aceite: `uv run pytest` cobre 200 com `low <= score <= high`, 422 problem+json para corpo inválido, 413 para texto grande; cobertura ≥ 80%.
