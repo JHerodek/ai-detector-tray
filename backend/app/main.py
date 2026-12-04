@@ -1,9 +1,12 @@
 """Aplicação FastAPI do serviço local.
 
-Escuta só em 127.0.0.1 (ver F1-T02). Nenhum conteúdo do usuário é processado aqui ainda.
+Escuta só em 127.0.0.1 (ver F1-T02). O texto recebido é processado em memória e descartado.
 """
 
 from fastapi import APIRouter, FastAPI
+
+from app.errors import register_error_handlers
+from app.routes.detect import router as detect_router
 
 router = APIRouter(prefix="/v1")
 
@@ -15,9 +18,11 @@ def health() -> dict[str, str]:
 
 
 def create_app() -> FastAPI:
-    """Cria a aplicação com as rotas registradas."""
+    """Cria a aplicação com as rotas e os handlers de erro registrados."""
     app = FastAPI(title="ai-detector-tray", version="0.1.0")
     app.include_router(router)
+    app.include_router(detect_router)
+    register_error_handlers(app)
     return app
 
 
