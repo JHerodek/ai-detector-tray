@@ -2,14 +2,24 @@
 paths:
   - "backend/**"
   - "apps/desktop/src-tauri/src/api/**"
+  - "apps/desktop/src-tauri/src/service.rs"
   - "apps/desktop/src/api/**"
 ---
 
-# Convenções da API de detecção
+# Convenções da API do serviço local
 
-- REST, JSON, prefixo de versão `/v1`. Mudança incompatível vai para `/v2`; `/v1` continua funcionando até a remoção ser decidida.
-- Endpoints: `POST /v1/detect/text` (JSON `{ "text": "..." }`), `POST /v1/detect/image` (multipart, campo `file`), `POST /v1/detect/video` (multipart: 1 a 32 quadros JPEG no campo `frames` + `duration_s`; o vídeo inteiro nunca é enviado, D-07), `DELETE /v1/me/samples`, `GET /v1/health`. Todo `/v1/detect/*` aceita `donate=true` (opt-in, D-06).
-- Autenticação: `Authorization: Bearer <token>`. Em produção, access token do Amazon Cognito (D-04); em dev (`AUTH_MODE=dev`), token estático da variável `API_TOKEN`.
+O serviço Python roda **no próprio PC**, iniciado pelo app. Não é uma API pública.
+
+- Escuta só em `127.0.0.1`, porta e token definidos pelo app a cada execução (`AIDT_PORT`, `AIDT_TOKEN`). Nunca `0.0.0.0`.
+- REST, JSON, prefixo `/v1`.
+- Endpoints:
+  - `GET /v1/health` (sem token);
+  - `GET /v1/models` (estado dos modelos baixados);
+  - `POST /v1/detect/text`: JSON `{ "text": "..." }`;
+  - `POST /v1/detect/image`: JSON `{ "path": "C:\\..." }` ou multipart `file` (imagem do clipboard);
+  - `POST /v1/detect/video`: JSON `{ "path": "C:\\..." }`. O serviço extrai os quadros com PyAV.
+- Autenticação: `Authorization: Bearer <AIDT_TOKEN>` em tudo, menos `/v1/health`.
+- Caminhos recebidos são entrada não confiável: absolutos, existentes, sem seguir links para fora, tipo conferido por magic bytes, limites de tamanho (413).
 - Resposta de sucesso (`DetectionResult`):
   ```json
   {
@@ -18,10 +28,10 @@ paths:
     "method": "model",
     "model_id": "string",
     "media_type": "text",
+    "language": "pt",
     "disclaimer": "Estimativa; detectores de IA podem errar."
   }
   ```
-  `score` e `interval` ficam em `[0, 1]`, com `low <= score <= high`. `method` vale `c2pa`, `model` ou `stub`.
-- Erros: `application/problem+json` (RFC 9457) com `type`, `title`, `status`, `detail`. Nunca devolve stack trace.
-- Limites de tamanho por tipo de mídia são validados antes de processar e devolvem 413.
-- Retenção (D-06): sem `donate=true`, o conteúdo é processado em memória e descartado. Logs nunca incluem conteúdo, nome ou caminho de arquivo; só tipo, tamanho, latência, status e id do usuário. Com `donate=true`, a amostra vai para o `SampleStore`, ligada ao usuário, e `DELETE /v1/me/samples` apaga tudo.
+  `score` e `interval` ficam em `[0, 1]`, com `low <= score <= high`. `method` vale `c2pa`, `model`, `model+translation` ou `stub`. `language` só aparece para texto.
+- Erros: `application/problem+json` (RFC 9457) com `type`, `title`, `status`, `detail`. Nunca devolve stack trace. Idioma não suportado → 422 com `type` `.../unsupported-language`.
+- Privacidade: o conteúdo é processado em memória e descartado. Logs nunca incluem texto, bytes, nome ou caminho de arquivo; só tipo, tamanho, latência e status. Nenhuma chamada de rede além do download de modelos do catálogo (F3-T04).

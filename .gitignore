@@ -37,3 +37,6 @@ models/
 # OS
 Thumbs.db
 .DS_Store
+
+# Local evaluation samples
+eval-data/
