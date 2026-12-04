@@ -105,17 +105,17 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: projeto uv com `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`; dev: `pytest`, `pytest-cov`, `httpx`, `ruff`, `mypy`. `GET /v1/health` retorna `{"status": "ok"}`. Configurar ruff, mypy strict e `--cov-fail-under=80` no `pyproject.toml`.
   - Aceite: `cd backend && uv run pytest --cov=app --cov-fail-under=80 && uv run ruff check . && uv run ruff format --check . && uv run mypy app` passa.
 
-- [ ] **F0-T02** · Scaffold do app Tauri 2 (React + TS + Vite) · P0 · 1 d · deps: nenhuma
+- [x] **F0-T02** · Scaffold do app Tauri 2 (React + TS + Vite) · P0 · 1 d · deps: nenhuma
   - Arquivos: `apps/desktop/` inteiro (gerado por `npm create tauri-app@latest`, template React + TypeScript, gerenciador npm), mais `eslint.config.js`, `.prettierrc`, `vitest.config.ts` (thresholds de 80%), `src-tauri/rustfmt.toml`, um teste Vitest e um teste Rust mínimos.
   - Fazer: identificador do app no formato de domínio invertido (ex.: `com.exemplo.aidetectortray`). **Pergunte o valor na Etapa 0**; não invente um domínio. Scripts npm: `lint`, `format`, `test` (vitest com cobertura).
   - Aceite: em `apps/desktop`: `npm ci && npm run lint && npm test && cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings` passa.
 
-- [ ] **F0-T03** · CI no GitHub Actions · P0 · 0,5 d · deps: F0-T01, F0-T02
+- [x] **F0-T03** · CI no GitHub Actions · P0 · 0,5 d · deps: F0-T01, F0-T02
   - Arquivos: `.github/workflows/ci.yml`.
   - Fazer: em `pull_request` e push na `main`: job `backend` (ubuntu-latest; uv; lint + testes com cobertura), job `desktop` (windows-latest; Node 22 LTS; Rust stable; `npm ci`, lint, Vitest, `cargo fmt --check`, clippy, `cargo test`). `permissions: contents: read`.
   - Aceite: os dois jobs verdes no PR desta tarefa (`gh pr checks` ou `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`).
 
-- [ ] **F0-T04** · Cobertura Rust no CI · P1 · 0,5 d · deps: F0-T03
+- [x] **F0-T04** · Cobertura Rust no CI · P1 · 0,5 d · deps: F0-T03
   - Arquivos: `.github/workflows/ci.yml`.
   - Fazer: instalar `cargo-llvm-cov` no job `desktop` e rodar `cargo llvm-cov --manifest-path apps/desktop/src-tauri/Cargo.toml --fail-under-lines 80`.
   - Aceite: job verde no PR; o log mostra a porcentagem de cobertura.
