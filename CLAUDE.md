@@ -6,17 +6,17 @@ App para Windows 10/11 que inicia junto com o sistema, fica na bandeja e mostra 
 
 - **Desktop:** Tauri 2. Núcleo em Rust (`apps/desktop/src-tauri/`), UI em TypeScript + React + Vite (`apps/desktop/src/`).
 - **Backend:** Python + FastAPI, gerenciado com `uv` (`backend/`). Imagem Docker.
-- **Infra:** AWS. Ferramenta de IaC e alvo de hospedagem são decisões em aberto (D-01, D-03 no plano).
+- **Infra:** AWS com CDK em Python (`infra/`). Texto e imagem em ECS Fargate (CPU), vídeo em SageMaker Async; Cognito para contas; DynamoDB para rate limit; S3 só para amostras doadas (opt-in).
 - **CI:** GitHub Actions. Lint e testes em todo PR; build Windows em `windows-latest`; deploy só pelo CI após merge.
 
 ## Mapa da arquitetura
 
 ```
-apps/desktop/src-tauri/   Rust: bandeja, autostart, atalho global, menu de contexto, C2PA, cliente HTTP
+apps/desktop/src-tauri/   Rust: bandeja, autostart, atalho global, menu de contexto, C2PA, quadros de vídeo (FFmpeg sidecar), cliente HTTP
 apps/desktop/src/         TS/React: janela de resultado e de arrastar arquivo
 backend/app/              FastAPI: /v1/detect/{text,image,video}, interface Detector, adaptadores de modelo
 backend/tests/            pytest
-infra/                    IaC (ainda não existe; depende de D-01)
+infra/                    AWS CDK (Python)
 docs/                     Plano de desenvolvimento
 ```
 
@@ -44,6 +44,7 @@ Desktop (`cd apps/desktop`):
 
 - **A porcentagem nunca aparece sozinha.** Toda tela, tooltip ou notificação mostra a faixa de incerteza e a palavra "estimativa". Um score sem faixa é bug.
 - Segredos (tokens, chaves AWS, certificado de assinatura) só em variáveis de ambiente ou no cofre do sistema. Nunca em arquivo versionado.
+- Conteúdo do usuário não é retido nem logado; só com opt-in de doação (D-06). Vídeo inteiro nunca sai do PC: só quadros (D-07).
 - O Claude nunca faz deploy, merge de PR, force push nem push na `main`. Deploy é só pelo CI após merge.
 - A API segue `rules/api-conventions.md`; mudança de contrato atualiza juntos o backend e os tipos do desktop no mesmo PR.
 - Licença de todo modelo open-weights é conferida e registrada antes de entrar no código (risco: uso comercial proibido).

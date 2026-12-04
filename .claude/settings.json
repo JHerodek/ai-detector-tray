@@ -35,7 +35,9 @@
       "Bash(gh pr view *)",
       "Bash(gh pr list *)",
       "Bash(gh pr checks *)",
-      "Bash(gh auth status *)"
+      "Bash(gh auth status *)",
+      "Bash(npx cdk synth *)",
+      "Bash(cdk synth *)"
     ],
     "deny": [
       "Bash(git push --force *)",
@@ -48,7 +50,31 @@
       "Bash(terraform apply *)",
       "Bash(terraform destroy *)",
       "Bash(cdk deploy *)",
-      "Bash(npx cdk deploy *)"
+      "Bash(npx cdk deploy *)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/secrets/**)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.pfx)",
+      "Read(**/*.p12)",
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfstate.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.*.local)",
+      "Edit(**/.env.production)",
+      "Edit(**/.env.staging)",
+      "Edit(**/secrets/**)",
+      "Edit(**/*.pem)",
+      "Edit(**/*.key)",
+      "Edit(**/*.pfx)",
+      "Edit(**/*.p12)",
+      "Edit(**/*.tfstate)",
+      "Edit(**/*.tfstate.*)"
     ]
   },
   "hooks": {

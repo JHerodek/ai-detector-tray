@@ -40,6 +40,7 @@ flowchart LR
     CB --> CORE
     UI["Janela React"] <--> CORE["Núcleo Rust (Tauri)"]
     CORE --> C2PA{"Tem C2PA?"}
+    CORE -. "vídeo" .-> FF["FFmpeg sidecar<br/>extrai quadros"] --> HTTP
     C2PA -- sim --> RES[DetectionResult]
     C2PA -- não --> HTTP[Cliente HTTP]
     CORE --> TRAY["Ícone da bandeja<br/>tooltip: % + faixa + estimativa"]
@@ -50,7 +51,7 @@ flowchart LR
     API["FastAPI /v1/detect/*"] --> DET["Detector (Protocol)"]
     DET --> MT[Modelo de texto]
     DET --> MI[Modelo de imagem]
-    DET --> MV["Vídeo: amostra quadros<br/>e usa o modelo de imagem"]
+    DET --> MV["Vídeo: quadros enviados pelo app<br/>passam pelo modelo de imagem"]
     DET --> CAL["Calibração<br/>score + intervalo"]
   end
   API --> RES
@@ -68,13 +69,13 @@ flowchart LR
 
 | ID | Decisão | Opções | Status |
 |---|---|---|---|
-| D-01 | Ferramenta de IaC | Terraform, AWS CDK | Aberta |
-| D-02 | Modelos open-weights por mídia (texto, imagem, vídeo) e suas licenças | a pesquisar; exigir licença que permita uso comercial | Aberta |
-| D-03 | Hospedagem da inferência na AWS | SageMaker endpoint, ECS em EC2 com GPU, outra | Aberta |
-| D-04 | Provedor de contas/autenticação | Amazon Cognito, outro provedor OIDC | Aberta |
-| D-05 | Certificado de assinatura de código | OV, EV, serviço de assinatura em nuvem | Aberta |
-| D-06 | Política de log e retenção do conteúdo enviado (LGPD) | não reter; reter por N dias; outra | Aberta |
-| D-07 | Upload de vídeo: arquivo inteiro ou quadros amostrados no desktop | arquivo inteiro; quadros no cliente | Aberta |
+| D-01 | Ferramenta de IaC | Terraform, AWS CDK | Decidida: AWS CDK em Python, em `infra/` |
+| D-02 | Modelos open-weights por mídia (texto, imagem, vídeo) e suas licenças | a pesquisar; exigir licença que permita uso comercial | Aberta (pesquisa de candidatos em andamento) |
+| D-03 | Hospedagem da inferência na AWS | SageMaker endpoint, ECS em EC2 com GPU, outra | Decidida: texto e imagem em ECS Fargate (CPU); vídeo em SageMaker Asynchronous Inference (GPU, escala a zero). Revisar depois de medir os modelos da D-02 |
+| D-04 | Provedor de contas/autenticação | Amazon Cognito, outro provedor OIDC | Decidida: Amazon Cognito (user pool + OAuth 2.0 com PKCE no desktop) |
+| D-05 | Certificado de assinatura de código | OV, EV, serviço de assinatura em nuvem | Decidida: serviço de assinatura da Microsoft (Trusted Signing), se o dono for elegível; senão, certificado OV com chave em HSM na nuvem. Elegibilidade a confirmar pelo dono |
+| D-06 | Política de log e retenção do conteúdo enviado (LGPD) | não reter; reter por N dias; outra | Decidida: por padrão o conteúdo é processado em memória e descartado, e logs têm só metadados. Retenção apenas com opt-in explícito do usuário ("doar amostras"), revogável, com exclusão sob pedido |
+| D-07 | Upload de vídeo: arquivo inteiro ou quadros amostrados no desktop | arquivo inteiro; quadros no cliente | Decidida: o desktop extrai quadros (FFmpeg em build LGPL, como sidecar) e envia só os quadros |
 
 ## 4. Fases e marcos
 
@@ -159,13 +160,13 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
 
 - [ ] **F2-T03** · Endpoints de imagem e vídeo (stub) · P0 · 1 d · deps: F1-T02
   - Arquivos: `backend/app/routes/detect.py`, `backend/app/detectors/stub.py`, `backend/tests/test_detect_media.py`.
-  - Fazer: `POST /v1/detect/image` e `/v1/detect/video` multipart (campo `file`), validação de content-type por magic bytes e limites (20 MB / 200 MB → 413), resposta stub com `media_type` correto.
-  - Aceite: pytest cobre 200, 413, 415 (tipo errado) e 401.
+  - Fazer: `POST /v1/detect/image` multipart (campo `file`, até 20 MB). `POST /v1/detect/video` multipart com 1 a 32 quadros JPEG no campo `frames` (até 2 MB cada) e o campo `duration_s` (decisão D-07). Validação de tipo por magic bytes; acima dos limites → 413. Resposta stub com `media_type` correto.
+  - Aceite: pytest cobre 200, 413, 415 (tipo errado), 422 (0 ou mais de 32 quadros) e 401.
 
-- [ ] **F2-T04** · Arrastar imagem e vídeo no desktop · P0 · 1 d · deps: F2-T02, F2-T03, F1-T05
+- [ ] **F2-T04** · Arrastar imagem no desktop · P0 · 1 d · deps: F2-T02, F2-T03, F1-T05
   - Arquivos: `apps/desktop/src-tauri/src/api/mod.rs`, `apps/desktop/src-tauri/src/commands.rs`, `apps/desktop/src/components/DropZone.tsx`.
-  - Fazer: `analyze_file` usa `media.rs` para rotear para o endpoint certo (upload multipart). `Unsupported` mostra erro claro.
-  - Aceite: testes `wiremock` para upload de imagem e vídeo; Vitest para a mensagem de tipo não suportado.
+  - Fazer: `analyze_file` usa `media.rs` para rotear texto e imagem para o endpoint certo (upload multipart). Vídeo mostra "Análise de vídeo em breve" até F2-T08. `Unsupported` mostra erro claro.
+  - Aceite: testes `wiremock` para upload de imagem; Vitest para as mensagens de vídeo e de tipo não suportado.
 
 - [ ] **F2-T05** · Instância única e argumento `--analyze <caminho>` · P0 · 1 d · deps: F2-T04
   - Arquivos: `apps/desktop/src-tauri/src/cli.rs`, `apps/desktop/src-tauri/src/lib.rs`.
@@ -181,6 +182,11 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Arquivos: `apps/desktop/src-tauri/src/hotkey.rs`, `apps/desktop/src-tauri/src/clipboard.rs`, `apps/desktop/src-tauri/Cargo.toml`.
   - Fazer: plugins oficiais `tauri-plugin-global-shortcut` e `tauri-plugin-clipboard-manager`. Atalho padrão Ctrl+Shift+I, configurável. Ao disparar: salva o clipboard atual, simula Ctrl+C (SendInput via crate `windows`, atrás de `#[cfg(windows)]`), espera até 300 ms pela mudança, lê texto ou imagem, analisa e restaura o clipboard anterior. Sem mudança: notifica "Nada selecionado".
   - Aceite: `cargo test` da lógica de decisão (clipboard mudou / não mudou / imagem / texto) com interface falsa; teste manual no PR em navegador e Bloco de Notas.
+
+- [ ] **F2-T08** · Extração de quadros de vídeo no desktop e envio · P0 · 2 d · deps: F2-T04
+  - Arquivos: `apps/desktop/src-tauri/src/frames.rs`, `apps/desktop/src-tauri/tauri.conf.json` (`bundle.externalBin`), `apps/desktop/src-tauri/binaries/README.md`, `apps/desktop/src-tauri/src/api/mod.rs`, `apps/desktop/src-tauri/tests/frames.rs`.
+  - Fazer: FFmpeg como sidecar do Tauri (decisão D-07). O binário **não** é versionado: o `README.md` diz de onde baixar um build LGPL para Windows, como conferir o hash e o nome esperado pelo Tauri; o CI baixa e confere o hash. `frames.rs` calcula os instantes de forma pura (padrão: 16 quadros igualmente espaçados; menos se o vídeo for curto), chama o FFmpeg, redimensiona o lado maior para 1024 px e codifica em JPEG. Envia para `/v1/detect/video` com `duration_s`. Vídeo acima de 200 MB → erro claro antes de extrair.
+  - Aceite: `cargo test` da função pura de instantes (vídeo de 1 s, 10 s, 2 h) e do montador do multipart com `wiremock`; teste com FFmpeg real marcado `#[ignore]`. Teste manual no PR: arrastar um `.mp4` mostra o resultado. Se não houver build LGPL com licença e hash verificáveis, pare e avise.
 
 ### F3: Detecção real
 
@@ -209,45 +215,49 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: seguir a skill `/add-detector image <modelo>`.
   - Aceite: idem F3-T04.
 
-- [ ] **F3-T06** · Detecção de vídeo por amostragem de quadros · P0 · 2 d · deps: F3-T05 · BLOQUEADA: decisões D-02, D-07
+- [ ] **F3-T06** · Detecção de vídeo a partir dos quadros recebidos · P0 · 1,5 d · deps: F3-T05, F2-T03 · BLOQUEADA: decisão D-02
   - Arquivos: `backend/app/detectors/video_frames.py`, `backend/tests/test_video_detector.py`.
-  - Fazer: extrair N quadros (PyAV), aplicar o detector de imagem e agregar com método documentado; limite de duração [PREENCHER] segundos.
-  - Aceite: testes com vídeo sintético curto e detector de imagem falso; métricas no PR.
+  - Fazer: aplicar o detector de imagem a cada quadro recebido (os quadros já vêm extraídos pelo desktop, D-07) e agregar com método documentado; o intervalo fica mais largo quando há poucos quadros ou eles discordam entre si.
+  - Aceite: testes com quadros sintéticos e detector de imagem falso (concordantes, discordantes, 1 quadro); métricas no PR.
 
 ### F4: App público
 
-- [ ] **F4-T01** · Validação de JWT do provedor no backend · P0 · 1,5 d · deps: F1-T02 · BLOQUEADA: decisão D-04
-  - Arquivos: `backend/app/auth.py`, `backend/tests/test_auth.py`.
-  - Aceite: testes com JWKS falso: token válido, expirado, emissor errado, audiência errada.
+- [ ] **F4-T01** · Validação de JWT do Cognito no backend · P0 · 1,5 d · deps: F1-T02
+  - Arquivos: `backend/app/auth.py`, `backend/app/config.py`, `backend/tests/test_auth.py`.
+  - Fazer: validar access tokens do Amazon Cognito (D-04): assinatura pelo JWKS do user pool (com cache), `iss`, `exp`, `token_use` e `client_id`. Região, user pool id e client id vêm de configuração. O token estático de F1-T02 só vale com `AUTH_MODE=dev`.
+  - Aceite: testes com JWKS falso: token válido, expirado, emissor errado, `client_id` errado, `token_use` errado.
 
-- [ ] **F4-T02** · Login no desktop e token no Credential Manager · P0 · 2 d · deps: F4-T01, F1-T04 · BLOQUEADA: decisão D-04
+- [ ] **F4-T02** · Login no desktop e token no Credential Manager · P0 · 2 d · deps: F4-T01, F1-T04
   - Arquivos: `apps/desktop/src-tauri/src/auth.rs`, `apps/desktop/src/components/Login.tsx`.
-  - Fazer: fluxo OAuth com PKCE no navegador do sistema; token guardado com o crate `keyring`; renovação automática.
-  - Aceite: testes da lógica de renovação com relógio falso; teste manual de login no PR.
+  - Fazer: OAuth 2.0 Authorization Code com PKCE na tela de login do Cognito, aberta no navegador do sistema, com redirect para loopback local (`http://127.0.0.1:<porta>`; confira na documentação do Cognito se loopback é aceito como callback e, se não for, pare e avise). Tokens guardados com o crate `keyring`; renovação automática pelo refresh token.
+  - Aceite: testes da geração de PKCE e da lógica de renovação com relógio falso; teste manual de login no PR.
 
-- [ ] **F4-T03** · Limite de uso por usuário · P1 · 1 d · deps: F4-T01 · BLOQUEADA: decisão D-03 (armazenamento do contador)
+- [ ] **F4-T03** · Limite de uso por usuário · P1 · 1 d · deps: F4-T01
   - Arquivos: `backend/app/ratelimit.py`, `backend/tests/test_ratelimit.py`.
-  - Aceite: teste devolve 429 problem+json com `Retry-After` ao exceder o limite.
+  - Fazer: interface `RateLimiter` com implementação em memória (testes e dev) e em DynamoDB (produção, contador por usuário e janela). Limites por configuração.
+  - Aceite: teste devolve 429 problem+json com `Retry-After` ao exceder o limite; a implementação DynamoDB é testada com cliente falso.
 
-- [ ] **F4-T04** · Política de privacidade e implementação da retenção · P0 · 1 d · deps: F4-T01 · BLOQUEADA: decisão D-06
-  - Arquivos: `docs/PRIVACIDADE.md`, `backend/app/` conforme a decisão, `apps/desktop/src/components/Consent.tsx`.
-  - Aceite: revisão do agente `privacy-reviewer` sem achados bloqueantes; tela de consentimento na primeira execução.
+- [ ] **F4-T04** · Privacidade: consentimento e doação opt-in de amostras · P0 · 2 d · deps: F4-T01
+  - Arquivos: `docs/PRIVACIDADE.md`, `backend/app/donations.py`, `backend/app/routes/detect.py`, `backend/tests/test_donations.py`, `apps/desktop/src/components/Consent.tsx`, `apps/desktop/src-tauri/src/settings.rs`.
+  - Fazer (decisão D-06): por padrão nada é retido e os logs têm só metadados. Na primeira execução, tela de consentimento com "Doar amostras para melhorar o detector" **desligado** por padrão; a opção fica também no menu da bandeja e pode ser revogada. Com opt-in, o desktop envia `donate=true` e o backend grava a amostra em armazenamento de objetos (interface `SampleStore`; S3 criptografado em produção), ligada ao id do usuário para permitir exclusão. Endpoint `DELETE /v1/me/samples` apaga tudo do usuário. `PRIVACIDADE.md` descreve exatamente isso.
+  - Aceite: testes provam que sem `donate=true` nada é gravado, que com opt-in grava e que o `DELETE` apaga; revisão do agente `privacy-reviewer` sem achados bloqueantes.
 
 ### F5: AWS e distribuição
 
-- [ ] **F5-T01** · Infraestrutura como código · P0 · 3 d · deps: F1-T06 · BLOQUEADA: decisões D-01, D-03
-  - Arquivos: `infra/`.
-  - Aceite: `plan`/`synth` roda sem erro localmente, sem aplicar. Nunca rodar `apply`/`deploy`.
+- [ ] **F5-T01** · Infraestrutura em AWS CDK (Python) · P0 · 3 d · deps: F1-T06, F4-T03, F4-T04
+  - Arquivos: `infra/` (app CDK Python gerenciado com uv: `infra/app.py`, `infra/stacks/`, `infra/tests/`).
+  - Fazer (D-01, D-03, D-04, D-06): stacks separadas para rede, Cognito user pool e app client (PKCE), serviço ECS Fargate (CPU) com a imagem do backend atrás de um load balancer HTTPS, SageMaker Asynchronous Inference para vídeo (imagem do modelo e tipo de instância como parâmetros, com escala até zero), tabela DynamoDB do rate limit e bucket S3 criptografado e privado para doações. Nenhum segredo no código. Sem contexto de conta real, use valores de exemplo em `cdk.json`.
+  - Aceite: `cd infra && uv run pytest` (testes de asserção de template do CDK: bucket privado e criptografado, sem chaves estáticas, Fargate sem IP público) e `npx cdk synth` passam localmente. Nunca rodar `cdk deploy`.
 
-- [ ] **F5-T02** · Workflow de deploy pelo CI após merge · P0 · 1 d · deps: F5-T01 · BLOQUEADA: decisões D-01, D-03
+- [ ] **F5-T02** · Workflow de deploy pelo CI após merge · P0 · 1 d · deps: F5-T01
   - Arquivos: `.github/workflows/deploy.yml`.
-  - Fazer: dispara em push na `main`; autentica na AWS por OIDC (sem chaves estáticas); environment protegido no GitHub.
+  - Fazer: dispara em push na `main`; autentica na AWS por OIDC (`aws-actions/configure-aws-credentials` com role, sem chaves estáticas); `cdk deploy` só dentro do CI, em environment protegido do GitHub com aprovação manual.
   - Aceite: YAML válido; revisão do `security-auditor` sem achados críticos. O primeiro deploy real é disparado pelo dono do projeto.
 
-- [ ] **F5-T03** · Workflow de release do instalador assinado · P0 · 1 d · deps: F2-T06 · BLOQUEADA: decisão D-05
+- [ ] **F5-T03** · Workflow de release do instalador assinado · P0 · 1 d · deps: F2-T06, F2-T08
   - Arquivos: `.github/workflows/release.yml`, `CHANGELOG.md`.
-  - Fazer: em tag `v*`, build em `windows-latest`, assinatura com certificado via secrets, rascunho de release no GitHub.
-  - Aceite: YAML válido; `/release-check` passa num dry run. Publicar a release é ação do dono.
+  - Fazer (D-05): em tag `v*`, build em `windows-latest`, baixa e confere o FFmpeg (F2-T08), assina com o serviço de assinatura da Microsoft (ou com o certificado OV, se o dono informar na Etapa 0 que não é elegível), com credenciais só via secrets do GitHub; cria rascunho de release. Sem os secrets configurados, o job falha com mensagem clara: não gera instalador sem assinatura em silêncio.
+  - Aceite: YAML válido; `/release-check` passa num dry run. Publicar a release é ação do dono. Pré-requisito manual do dono: conta e perfil de assinatura criados e secrets cadastrados.
 
 ## 6. Estratégia de testes
 
