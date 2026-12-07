@@ -127,7 +127,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: schema conforme `.claude/rules/api-conventions.md`. Stub determinístico (score derivado do hash do texto) com `method: "stub"`, intervalo ±0,15 limitado a [0,1] e `disclaimer` preenchido. Erros em problem+json. Limite de texto: 50.000 caracteres (413 acima disso).
   - Aceite: `uv run pytest` cobre 200 com `low <= score <= high`, 422 problem+json para corpo inválido, 413 para texto grande; cobertura ≥ 80%.
 
-- [ ] **F1-T02** · Segurança local: bind em 127.0.0.1 e token por sessão · P0 · 0,5 d · deps: F1-T01
+- [x] **F1-T02** · Segurança local: bind em 127.0.0.1 e token por sessão · P0 · 0,5 d · deps: F1-T01
   - Arquivos: `backend/app/auth.py`, `backend/app/config.py`, `backend/app/__main__.py`, `backend/tests/test_auth.py`.
   - Fazer: `python -m app` lê `AIDT_PORT` e `AIDT_TOKEN` do ambiente e sobe o uvicorn **só** em `127.0.0.1`; recusa iniciar sem token. `/v1/detect/*` exige `Authorization: Bearer <AIDT_TOKEN>` (comparação em tempo constante); `/v1/health` é aberto. Sem `.env` com valor real.
   - Aceite: testes de 401 sem token, 401 com token errado, 200 com token certo, e de que a configuração recusa host diferente de `127.0.0.1`.
