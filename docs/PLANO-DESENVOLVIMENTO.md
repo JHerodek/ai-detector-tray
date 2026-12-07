@@ -147,7 +147,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: ao iniciar, o app escolhe uma porta livre em `127.0.0.1`, gera um token aleatório (32 bytes, `rand`/`getrandom`), inicia o serviço com `AIDT_PORT` e `AIDT_TOKEN` e espera `GET /v1/health` (timeout 30 s, com mensagem clara na bandeja se falhar). Em dev, o comando é `uv run python -m app` em `backend/` (caminho por variável `AIDT_BACKEND_DIR`); em produção, o executável sidecar de F4-T01. Ao sair, encerra o processo. Se o serviço cair, a bandeja mostra "Serviço parado" e oferece "Reiniciar".
   - Aceite: `cargo test` da escolha de porta, da geração de token e da lógica de espera/reinício com processo falso; teste manual no PR: `npm run tauri dev` sobe o serviço sozinho e o processo some ao sair.
 
-- [ ] **F1-T06** · Janela: colar ou arrastar texto e ver o resultado · P0 · 1,5 d · deps: F1-T03, F1-T05
+- [x] **F1-T06** · Janela: colar ou arrastar texto e ver o resultado · P0 · 1,5 d · deps: F1-T03, F1-T05
   - Arquivos: `apps/desktop/src/App.tsx`, `apps/desktop/src/components/InputArea.tsx`, `apps/desktop/src/components/ResultCard.tsx`, `apps/desktop/src/lib/formatResult.ts` (+ `.test.ts`), `apps/desktop/src/i18n/pt-BR.ts`, `apps/desktop/src-tauri/src/commands.rs`.
   - Fazer: área que aceita colar texto (Ctrl+V) e soltar um `.txt` (até 1 MB); chama o comando Tauri `analyze_text`, que usa o cliente e atualiza o tooltip. A janela mostra %, faixa, método e o aviso de estimativa; estados: vazio, analisando, resultado, erro.
   - Aceite: Vitest cobre `formatResult` (faixa e "estimativa" sempre presentes) e os estados do `ResultCard`; `cargo test` cobre `analyze_text` com cliente falso. Teste manual no PR.

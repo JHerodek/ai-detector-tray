@@ -13,7 +13,6 @@ pub struct DetectionSummary {
 /// Texto do tooltip da bandeja: `IA: 62% (45–78%) · estimativa`.
 ///
 /// A faixa e a palavra "estimativa" são sempre incluídas (regra invariável do projeto).
-#[cfg_attr(not(test), allow(dead_code))] // usado a partir da F1-T04, quando chegarem resultados
 pub fn format_tooltip(result: &DetectionSummary) -> String {
     let score = to_percent(result.score);
     let low = to_percent(result.low);

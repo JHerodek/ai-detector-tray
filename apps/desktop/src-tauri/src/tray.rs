@@ -41,6 +41,18 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Troca o texto do tooltip da bandeja (ex.: resultado de uma análise).
+/// Se a bandeja não existir, não faz nada: o resultado continua na janela.
+///
+/// # Errors
+/// Retorna o erro do Tauri se o tooltip não puder ser alterado.
+pub fn set_tooltip(app: &AppHandle, text: &str) -> tauri::Result<()> {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        tray.set_tooltip(Some(text))?;
+    }
+    Ok(())
+}
+
 /// Esconde a janela principal em vez de fechá-la. "Sair" é a única saída do app.
 pub fn handle_window_event(window: &Window, event: &WindowEvent) {
     if window.label() != MAIN_WINDOW_LABEL {
