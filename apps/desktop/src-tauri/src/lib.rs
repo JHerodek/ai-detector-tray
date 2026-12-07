@@ -1,5 +1,6 @@
 pub mod api;
 mod app;
+pub mod service;
 
 pub use app::run;
 
