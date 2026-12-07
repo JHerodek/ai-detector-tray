@@ -1,5 +1,6 @@
 pub mod api;
 mod app;
+pub mod service;
 mod result_format;
 mod tray;
 

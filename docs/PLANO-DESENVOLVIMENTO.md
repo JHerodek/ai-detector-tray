@@ -142,7 +142,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: `reqwest` apontando para `http://127.0.0.1:<porta>` com o token da sessão; tipos espelhando `backend/app/schemas.py`; erros mapeados para um enum (`thiserror`).
   - Aceite: testes com `wiremock` cobrem 200, 401, 413, timeout e problem+json; `cargo test` e clippy passam.
 
-- [ ] **F1-T05** · Ciclo de vida do serviço local (sidecar) · P0 · 1,5 d · deps: F1-T04
+- [x] **F1-T05** · Ciclo de vida do serviço local (sidecar) · P0 · 1,5 d · deps: F1-T04
   - Arquivos: `apps/desktop/src-tauri/src/service.rs`, `apps/desktop/src-tauri/src/lib.rs`, `apps/desktop/src-tauri/tests/service.rs`.
   - Fazer: ao iniciar, o app escolhe uma porta livre em `127.0.0.1`, gera um token aleatório (32 bytes, `rand`/`getrandom`), inicia o serviço com `AIDT_PORT` e `AIDT_TOKEN` e espera `GET /v1/health` (timeout 30 s, com mensagem clara na bandeja se falhar). Em dev, o comando é `uv run python -m app` em `backend/` (caminho por variável `AIDT_BACKEND_DIR`); em produção, o executável sidecar de F4-T01. Ao sair, encerra o processo. Se o serviço cair, a bandeja mostra "Serviço parado" e oferece "Reiniciar".
   - Aceite: `cargo test` da escolha de porta, da geração de token e da lógica de espera/reinício com processo falso; teste manual no PR: `npm run tauri dev` sobe o serviço sozinho e o processo some ao sair.
