@@ -67,4 +67,4 @@ jobs:
       - name: Instalar cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
       - name: Cobertura Rust (mínimo 80% de linhas; glue do Tauri fora da medição)
-        run: cargo llvm-cov --manifest-path src-tauri/Cargo.toml --ignore-filename-regex "(^|[\\/])(main|app)\.rs$" --fail-under-lines 80
+        run: cargo llvm-cov --manifest-path src-tauri/Cargo.toml --ignore-filename-regex "(^|[\\/])(main|app|tray)\.rs$" --fail-under-lines 80

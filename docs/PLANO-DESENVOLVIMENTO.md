@@ -132,7 +132,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: `python -m app` lê `AIDT_PORT` e `AIDT_TOKEN` do ambiente e sobe o uvicorn **só** em `127.0.0.1`; recusa iniciar sem token. `/v1/detect/*` exige `Authorization: Bearer <AIDT_TOKEN>` (comparação em tempo constante); `/v1/health` é aberto. Sem `.env` com valor real.
   - Aceite: testes de 401 sem token, 401 com token errado, 200 com token certo, e de que a configuração recusa host diferente de `127.0.0.1`.
 
-- [ ] **F1-T03** · Ícone de bandeja com menu e tooltip · P0 · 1 d · deps: F0-T02
+- [x] **F1-T03** · Ícone de bandeja com menu e tooltip · P0 · 1 d · deps: F0-T02
   - Arquivos: `apps/desktop/src-tauri/src/tray.rs`, `apps/desktop/src-tauri/src/result_format.rs`, `apps/desktop/src-tauri/src/lib.rs`, `apps/desktop/src-tauri/tauri.conf.json`.
   - Fazer: bandeja (feature `tray-icon` do Tauri 2) com menu "Abrir", "Sair"; tooltip inicial "Nenhuma análise ainda". Janela principal oculta ao iniciar e fechar só a esconde. `result_format.rs`: função pura `format_tooltip(&DetectionResult) -> String`, que produz `"IA: 62% (45–78%) · estimativa"`.
   - Aceite: `cargo test` com testes de `format_tooltip` (sempre contém faixa e "estimativa"; arredondamento); clippy limpo. Teste manual no Windows descrito no PR.
