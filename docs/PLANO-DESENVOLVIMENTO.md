@@ -154,7 +154,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
 
 ### F2: Entradas do Windows
 
-- [ ] **F2-T01** · Iniciar com o Windows · P0 · 0,5 d · deps: F1-T03
+- [x] **F2-T01** · Iniciar com o Windows · P0 · 0,5 d · deps: F1-T03
   - Arquivos: `apps/desktop/src-tauri/src/autostart.rs`, `apps/desktop/src-tauri/src/tray.rs`, `apps/desktop/src-tauri/Cargo.toml`, `apps/desktop/src-tauri/capabilities/*.json`.
   - Fazer: plugin oficial `tauri-plugin-autostart` (confira a versão atual). Item marcável "Iniciar com o Windows" no menu da bandeja, ligado por padrão na primeira execução.
   - Aceite: `cargo test` da lógica de estado do item; clippy limpo. Teste manual: reiniciar o Windows e o app aparece na bandeja.
