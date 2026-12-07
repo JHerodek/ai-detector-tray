@@ -159,7 +159,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: plugin oficial `tauri-plugin-autostart` (confira a versão atual). Item marcável "Iniciar com o Windows" no menu da bandeja, ligado por padrão na primeira execução.
   - Aceite: `cargo test` da lógica de estado do item; clippy limpo. Teste manual: reiniciar o Windows e o app aparece na bandeja.
 
-- [ ] **F2-T02** · Detecção do tipo de mídia e limites de tamanho · P0 · 1 d · deps: F0-T02
+- [x] **F2-T02** · Detecção do tipo de mídia e limites de tamanho · P0 · 1 d · deps: F0-T02
   - Arquivos: `apps/desktop/src-tauri/src/media.rs`.
   - Fazer: função pura que classifica bytes/caminho em `Text | Image | Video | Unsupported` por magic bytes (crate `infer` ou equivalente) e extensão; limites: texto 1 MB, imagem 50 MB, vídeo 2 GB.
   - Aceite: `cargo test` com fixtures pequenas (txt, png, jpg, webp, mp4, exe → Unsupported); cobertura do módulo ≥ 80%.
