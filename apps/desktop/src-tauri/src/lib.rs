@@ -1,8 +1,8 @@
 pub mod api;
 mod app;
-pub mod commands;
-pub mod service;
 mod autostart;
+pub mod commands;
+pub mod media;
 mod result_format;
 pub mod service;
 mod tray;
