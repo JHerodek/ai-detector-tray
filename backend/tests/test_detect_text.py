@@ -10,8 +10,12 @@ from app.schemas import DetectionResult, Interval
 URL = "/v1/detect/text"
 
 
+TOKEN = "token-de-teste"  # noqa: S105
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
 def _client() -> TestClient:
-    return TestClient(create_app())
+    return TestClient(create_app(TOKEN), headers=AUTH)
 
 
 def test_detect_text_returns_200_with_valid_interval() -> None:
@@ -126,9 +130,9 @@ def test_unexpected_error_returns_500_without_stack_trace() -> None:
         def detect_text(self, text: str) -> DetectionResult:
             raise RuntimeError("segredo interno")
 
-    app = create_app()
+    app = create_app(TOKEN)
     app.dependency_overrides[get_text_detector] = lambda: BrokenDetector()
-    client = TestClient(app, raise_server_exceptions=False)
+    client = TestClient(app, headers=AUTH, raise_server_exceptions=False)
 
     response = client.post(URL, json={"text": "ola"})
 
@@ -154,9 +158,9 @@ def test_route_uses_injected_detector() -> None:
             )
 
     fake: Detector = FakeDetector()
-    app = create_app()
+    app = create_app(TOKEN)
     app.dependency_overrides[get_text_detector] = lambda: fake
-    client = TestClient(app)
+    client = TestClient(app, headers=AUTH)
 
     body = client.post(URL, json={"text": "ola"}).json()
 

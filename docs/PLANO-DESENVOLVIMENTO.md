@@ -127,7 +127,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: schema conforme `.claude/rules/api-conventions.md`. Stub determinístico (score derivado do hash do texto) com `method: "stub"`, intervalo ±0,15 limitado a [0,1] e `disclaimer` preenchido. Erros em problem+json. Limite de texto: 50.000 caracteres (413 acima disso).
   - Aceite: `uv run pytest` cobre 200 com `low <= score <= high`, 422 problem+json para corpo inválido, 413 para texto grande; cobertura ≥ 80%.
 
-- [ ] **F1-T02** · Segurança local: bind em 127.0.0.1 e token por sessão · P0 · 0,5 d · deps: F1-T01
+- [x] **F1-T02** · Segurança local: bind em 127.0.0.1 e token por sessão · P0 · 0,5 d · deps: F1-T01
   - Arquivos: `backend/app/auth.py`, `backend/app/config.py`, `backend/app/__main__.py`, `backend/tests/test_auth.py`.
   - Fazer: `python -m app` lê `AIDT_PORT` e `AIDT_TOKEN` do ambiente e sobe o uvicorn **só** em `127.0.0.1`; recusa iniciar sem token. `/v1/detect/*` exige `Authorization: Bearer <AIDT_TOKEN>` (comparação em tempo constante); `/v1/health` é aberto. Sem `.env` com valor real.
   - Aceite: testes de 401 sem token, 401 com token errado, 200 com token certo, e de que a configuração recusa host diferente de `127.0.0.1`.
@@ -137,7 +137,7 @@ Formato: `ID · descrição · prioridade · estimativa · dependências`, segui
   - Fazer: bandeja (feature `tray-icon` do Tauri 2) com menu "Abrir", "Sair"; tooltip inicial "Nenhuma análise ainda". Janela principal oculta ao iniciar e fechar só a esconde. `result_format.rs`: função pura `format_tooltip(&DetectionResult) -> String`, que produz `"IA: 62% (45–78%) · estimativa"`.
   - Aceite: `cargo test` com testes de `format_tooltip` (sempre contém faixa e "estimativa"; arredondamento); clippy limpo. Teste manual no Windows descrito no PR.
 
-- [ ] **F1-T04** · Cliente HTTP Rust para o serviço local · P0 · 1 d · deps: F1-T02, F0-T02
+- [x] **F1-T04** · Cliente HTTP Rust para o serviço local · P0 · 1 d · deps: F1-T02, F0-T02
   - Arquivos: `apps/desktop/src-tauri/src/api/mod.rs`, `apps/desktop/src-tauri/src/api/types.rs`, `apps/desktop/src-tauri/tests/api_client.rs`.
   - Fazer: `reqwest` apontando para `http://127.0.0.1:<porta>` com o token da sessão; tipos espelhando `backend/app/schemas.py`; erros mapeados para um enum (`thiserror`).
   - Aceite: testes com `wiremock` cobrem 200, 401, 413, timeout e problem+json; `cargo test` e clippy passam.
